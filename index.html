@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monkey Park — конструктор приглашений</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <aside class="controls">
+      <div class="brand-card">
+        <p class="eyebrow">GitHub Pages ready</p>
+        <h1>Конструктор приглашений Monkey Park</h1>
+        <p class="lead">
+          Заполните данные, проверьте превью и скачайте готовое приглашение в PNG или PDF.
+          Всё работает как статическое приложение без сервера.
+        </p>
+      </div>
+
+      <form id="inviteForm" class="form-card">
+        <div class="field-grid field-grid--two">
+          <label>
+            <span>Обращение</span>
+            <select name="salutation">
+              <option value="Дорогой">Дорогой</option>
+              <option value="Дорогая">Дорогая</option>
+              <option value="Дорогие">Дорогие</option>
+            </select>
+          </label>
+          <label>
+            <span>Имя гостя</span>
+            <input type="text" name="guestName" placeholder="Вова" />
+          </label>
+        </div>
+
+        <div class="field-grid field-grid--two">
+          <label>
+            <span>Имя именинника</span>
+            <input type="text" name="birthdayPerson" placeholder="Алина" />
+          </label>
+          <label>
+            <span>Возраст</span>
+            <input type="text" name="age" placeholder="7" />
+          </label>
+        </div>
+
+        <div class="field-grid field-grid--two">
+          <label>
+            <span>Дата</span>
+            <input type="text" name="date" placeholder="25 мая" />
+          </label>
+          <label>
+            <span>Время</span>
+            <input type="text" name="time" placeholder="15:00" />
+          </label>
+        </div>
+
+        <label>
+          <span>Место</span>
+          <input type="text" name="place" placeholder="Monkey Park" />
+        </label>
+
+        <label>
+          <span>Адрес</span>
+          <input type="text" name="address" placeholder="Москва, ул. Поречная, д. 10, 2 этаж, ТРК «МАРИ»" />
+        </label>
+
+        <label>
+          <span>Дополнительный текст</span>
+          <input type="text" name="extra" placeholder="Будет весело, игры, торт и сюрпризы!" />
+        </label>
+
+        <label>
+          <span>Подпись / контакты</span>
+          <input type="text" name="signature" placeholder="Ждём тебя! Алина и родители" />
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" name="autoText" checked />
+          <span>Автообновлять текст приглашения</span>
+        </label>
+
+        <label>
+          <span>Текст на приглашении</span>
+          <textarea name="message" rows="8" placeholder="Текст приглашения появится здесь"></textarea>
+        </label>
+
+        <div class="button-stack">
+          <button type="button" data-action="generate">Сгенерировать текст</button>
+          <button type="button" data-action="demo" class="secondary">Заполнить пример</button>
+          <button type="button" data-action="clear" class="secondary">Очистить</button>
+        </div>
+
+        <div class="button-stack button-stack--export">
+          <button type="button" data-action="copy-link">Скопировать ссылку</button>
+          <button type="button" data-action="download-png">Скачать PNG</button>
+          <button type="button" data-action="download-pdf">Скачать PDF</button>
+          <button type="button" data-action="print" class="secondary">Печать</button>
+        </div>
+
+        <p id="status" class="status" aria-live="polite"></p>
+      </form>
+    </aside>
+
+    <main class="preview-panel">
+      <div class="preview-topbar">
+        <div>
+          <p class="preview-eyebrow">Живое превью</p>
+          <h2>Лицевая и оборотная стороны</h2>
+        </div>
+        <p class="preview-note">PNG скачивается с заполненной оборотной стороной. PDF — две страницы: обложка + оборот.</p>
+      </div>
+
+      <div class="preview-grid">
+        <section>
+          <h3>Лицевая сторона</h3>
+          <div id="frontCard" class="invitation-card invitation-card--front">
+            <img src="./assets/invitation-front-raw.png" alt="Лицевая сторона приглашения Monkey Park" />
+          </div>
+        </section>
+
+        <section>
+          <h3>Оборотная сторона</h3>
+          <div id="backCard" class="invitation-card invitation-card--back">
+            <img src="./assets/invitation-back.png" alt="Оборотная сторона приглашения Monkey Park" />
+            <div id="textLayer" class="text-layer" aria-hidden="true">
+              <div class="line" data-line="0"></div>
+              <div class="line" data-line="1"></div>
+              <div class="line" data-line="2"></div>
+              <div class="line" data-line="3"></div>
+              <div class="line" data-line="4"></div>
+              <div class="line" data-line="5"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
