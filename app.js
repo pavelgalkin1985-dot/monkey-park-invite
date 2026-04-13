@@ -1,9 +1,18 @@
-const STORAGE_KEY = 'monkey-park-invite-state-v3';
-const DEFAULT_FONT_SIZE = 27;
-const MIN_FONT_SIZE = 16;
-const MAX_FONT_SIZE = 30;
-const lineWidths = [745, 745, 745, 730, 618, 532];
-const lineElements = Array.from(document.querySelectorAll('.line'));
+const STORAGE_KEY = 'monkey-park-invite-state-v4';
+const DEFAULT_FONT_SIZE = 23;
+const MIN_FONT_SIZE = 14;
+const MAX_FONT_SIZE = 28;
+const PREVIEW_BG_SRC = './assets/invitation-back.png';
+
+const LINE_SPECS = [
+  { x: 44, y: 856, width: 764 },
+  { x: 94, y: 916, width: 716 },
+  { x: 94, y: 976, width: 716 },
+  { x: 55, y: 1035, width: 754 },
+  { x: 148, y: 1094, width: 658 },
+  { x: 176, y: 1152, width: 628 }
+];
+
 const form = document.getElementById('inviteForm');
 const statusEl = document.getElementById('status');
 const fitHintEl = document.getElementById('fitHint');
@@ -12,7 +21,11 @@ const messageField = form.elements.message;
 const autoTextField = form.elements.autoText;
 const fontSizeField = form.elements.fontSize;
 const autoFitField = form.elements.autoFit;
-const backCard = document.getElementById('backCard');
+const canvas = document.getElementById('inviteCanvas');
+const ctx = canvas.getContext('2d');
+
+const backgroundImage = new Image();
+backgroundImage.src = PREVIEW_BG_SRC;
 
 const demoState = {
   salutation: 'Дорогой',
@@ -74,119 +87,166 @@ function generateMessage(state) {
   const agePart = state.age ? `, которому исполняется ${state.age}` : '';
   const place = state.place || 'Monkey Park';
   const datePart = state.date || 'в этот день';
-  const timePart = state.time ? `в ${state.time}` : '';
+  const timePart = state.time ? ` в ${state.time}` : '';
   const addressPart = state.address ? ` Адрес: ${state.address}.` : '';
   const extraPart = state.extra ? ` ${state.extra}` : '';
   const signaturePart = state.signature ? ` ${state.signature}` : '';
 
-  return `${salutation} ${guest}! Приглашаем тебя на день рождения к ${birthdayPerson}${agePart}. Ждём тебя ${datePart} ${timePart} в ${place}.${addressPart}${extraPart}${signaturePart}`
+  return `${salutation} ${guest}! Приглашаем тебя на день рождения к ${birthdayPerson}${agePart}. Ждём тебя ${datePart}${timePart} в ${place}.${addressPart}${extraPart}${signaturePart}`
     .replace(/\s+/g, ' ')
     .replace(/ \./g, '.')
     .trim();
 }
 
-function getMeasureContext(fontSize) {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  ctx.font = `700 ${fontSize}px "Segoe Print", "Comic Sans MS", "Trebuchet MS", sans-serif`;
-  return ctx;
+function getFontString(fontSize) {
+  return `800 ${fontSize}px "Nunito", "Trebuchet MS", sans-serif`;
 }
 
-function truncateToWidth(text, maxWidth, ctx) {
-  const value = (text || '').trim();
-  if (!value) return '';
-  if (ctx.measureText(value).width <= maxWidth) return value;
+function splitLongWord(word, maxWidth, measure) {
+  let chunk = '';
+  const pieces = [];
 
-  const ellipsis = '…';
-  let result = value;
-  while (result.length > 1 && ctx.measureText(result + ellipsis).width > maxWidth) {
-    result = result.slice(0, -1).trimEnd();
+  for (const char of word) {
+    const test = chunk + char;
+    if (measure(test) <= maxWidth || !chunk) {
+      chunk = test;
+    } else {
+      pieces.push(chunk);
+      chunk = char;
+    }
   }
-  return `${result}${ellipsis}`;
+
+  if (chunk) pieces.push(chunk);
+  return pieces;
 }
 
-function buildLinesForFont(text, fontSize) {
-  const cleanText = (text || '').replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
-  const ctx = getMeasureContext(fontSize);
+function normalizeTextSegments(text) {
+  return (text || '')
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+}
 
-  if (!cleanText) {
+function buildLayout(text, fontSize) {
+  const segments = normalizeTextSegments(text.length ? text : '');
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  measureCtx.font = getFontString(fontSize);
+  const measure = (value) => measureCtx.measureText(value).width;
+
+  if (!segments.length) {
     return {
-      lines: Array(6).fill(''),
       fontSize,
+      lines: Array(LINE_SPECS.length).fill(''),
       overflow: false,
       truncated: false
     };
   }
 
-  const words = cleanText.split(' ');
+  const preparedWords = [];
+  segments.forEach((segment, segmentIndex) => {
+    segment.split(/\s+/).forEach((word) => {
+      if (word) preparedWords.push(word);
+    });
+    if (segmentIndex < segments.length - 1) preparedWords.push('__FORCED_BREAK__');
+  });
+
   const lines = [];
-  let currentLine = '';
-  let index = 0;
+  let current = '';
+  let lineIndex = 0;
   let overflow = false;
-  let truncated = false;
 
-  while (index < words.length) {
-    const word = words[index];
-    const lineIndex = Math.min(lines.length, lineWidths.length - 1);
-    const maxWidth = lineWidths[lineIndex];
-    const testLine = currentLine ? `${currentLine} ${word}` : word;
+  const pushCurrent = () => {
+    lines.push(current.trim());
+    current = '';
+    lineIndex += 1;
+  };
 
-    if (ctx.measureText(testLine).width <= maxWidth) {
-      currentLine = testLine;
-      index += 1;
+  for (let i = 0; i < preparedWords.length; i += 1) {
+    const token = preparedWords[i];
+
+    if (token === '__FORCED_BREAK__') {
+      if (lineIndex >= LINE_SPECS.length) {
+        overflow = true;
+        break;
+      }
+      pushCurrent();
       continue;
     }
 
-    if (!currentLine) {
-      lines.push(truncateToWidth(word, maxWidth, ctx));
-      truncated = true;
-      index += 1;
-    } else if (lines.length === 5) {
-      const remainder = [currentLine, ...words.slice(index)].join(' ');
-      lines.push(truncateToWidth(remainder, lineWidths[5], ctx));
+    if (lineIndex >= LINE_SPECS.length) {
       overflow = true;
-      truncated = true;
-      currentLine = '';
       break;
-    } else {
-      lines.push(currentLine.trim());
-      currentLine = '';
     }
 
-    if (lines.length >= 6) {
-      overflow = index < words.length;
-      truncated = truncated || overflow;
+    const maxWidth = LINE_SPECS[lineIndex].width;
+    const test = current ? `${current} ${token}` : token;
+
+    if (measure(test) <= maxWidth) {
+      current = test;
+      continue;
+    }
+
+    if (!current) {
+      const parts = splitLongWord(token, maxWidth, measure);
+      current = parts.shift() || '';
+      if (parts.length) {
+        preparedWords.splice(i + 1, 0, ...parts);
+      }
+      pushCurrent();
+      continue;
+    }
+
+    pushCurrent();
+    if (lineIndex >= LINE_SPECS.length) {
+      overflow = true;
       break;
+    }
+    i -= 1;
+  }
+
+  if (current) {
+    if (lineIndex < LINE_SPECS.length) {
+      lines.push(current.trim());
+    } else {
+      overflow = true;
     }
   }
 
-  if (currentLine && lines.length < 6) {
-    lines.push(currentLine.trim());
+  const safeLines = [...lines].slice(0, LINE_SPECS.length);
+  while (safeLines.length < LINE_SPECS.length) safeLines.push('');
+
+  if (overflow) {
+    const lastIndex = LINE_SPECS.length - 1;
+    const ellipsis = '…';
+    let lastLine = safeLines[lastIndex] || '';
+    while (lastLine && measure(`${lastLine}${ellipsis}`) > LINE_SPECS[lastIndex].width) {
+      lastLine = lastLine.slice(0, -1).trimEnd();
+    }
+    safeLines[lastIndex] = lastLine ? `${lastLine}${ellipsis}` : ellipsis;
   }
 
   return {
-    lines: [...lines, ...Array(Math.max(0, 6 - lines.length)).fill('')].slice(0, 6),
     fontSize,
+    lines: safeLines,
     overflow,
-    truncated
+    truncated: overflow
   };
 }
 
-function splitTextToLines(text, preferredFontSize = DEFAULT_FONT_SIZE, autoFit = true) {
+function getLayout(text, preferredFontSize, autoFit) {
   const safeFontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Number(preferredFontSize) || DEFAULT_FONT_SIZE));
 
   if (!autoFit) {
-    return buildLinesForFont(text, safeFontSize);
+    return buildLayout(text, safeFontSize);
   }
 
-  for (let fontSize = safeFontSize; fontSize >= MIN_FONT_SIZE; fontSize -= 1) {
-    const layout = buildLinesForFont(text, fontSize);
-    if (!layout.overflow) {
-      return layout;
-    }
+  for (let size = safeFontSize; size >= MIN_FONT_SIZE; size -= 1) {
+    const layout = buildLayout(text, size);
+    if (!layout.overflow) return layout;
   }
 
-  return buildLinesForFont(text, MIN_FONT_SIZE);
+  return buildLayout(text, MIN_FONT_SIZE);
 }
 
 function updateFitHint(layout, preferredFontSize, autoFit) {
@@ -197,33 +257,59 @@ function updateFitHint(layout, preferredFontSize, autoFit) {
   }
 
   if (!autoFit && layout.overflow) {
-    fitHintEl.textContent = 'Текст длиннее доступной области. Уменьшите размер шрифта или сократите текст, иначе последняя строка будет обрезана.';
+    fitHintEl.textContent = 'Текст не помещается в 6 линий. Включите автоподбор или сократите текст.';
     fitHintEl.classList.add('warning');
     return;
   }
 
   if (autoFit && layout.fontSize < preferredFontSize) {
-    fitHintEl.textContent = `Автоподбор уменьшил текст до ${layout.fontSize}px, чтобы он полностью поместился в шаблон.`;
+    fitHintEl.textContent = `Автоподбор уменьшил текст до ${layout.fontSize}px, чтобы он встал в линии.`;
     fitHintEl.classList.remove('warning');
     return;
   }
 
-  fitHintEl.textContent = `Текущий размер текста: ${layout.fontSize}px. Приглашение помещается в доступную область.`;
+  if (layout.overflow) {
+    fitHintEl.textContent = 'Текст слишком длинный даже для минимального размера. Последняя строка сокращена.';
+    fitHintEl.classList.add('warning');
+    return;
+  }
+
+  fitHintEl.textContent = `Текущий размер текста: ${layout.fontSize}px. Всё помещается корректно.`;
   fitHintEl.classList.remove('warning');
+}
+
+function drawInvitation(layout) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (backgroundImage.complete) {
+    ctx.drawImage(backgroundImage, 0, 0, canvas.width, canvas.height);
+  }
+
+  ctx.fillStyle = '#6f4327';
+  ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left';
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.42)';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 1;
+  ctx.font = getFontString(layout.fontSize);
+
+  layout.lines.forEach((line, index) => {
+    if (!line) return;
+    const spec = LINE_SPECS[index];
+    ctx.fillText(line, spec.x, spec.y, spec.width);
+  });
+
+  ctx.shadowColor = 'transparent';
 }
 
 function renderPreview() {
   const preferredFontSize = Number(fontSizeField.value) || DEFAULT_FONT_SIZE;
   const autoFit = autoFitField.checked;
-  const layout = splitTextToLines(messageField.value, preferredFontSize, autoFit);
+  const layout = getLayout(messageField.value, preferredFontSize, autoFit);
 
   fontSizeValueEl.textContent = String(preferredFontSize);
-
-  lineElements.forEach((element, index) => {
-    element.textContent = layout.lines[index] || '';
-    element.style.fontSize = `${layout.fontSize}px`;
-  });
-
+  drawInvitation(layout);
   updateFitHint(layout, preferredFontSize, autoFit);
 }
 
@@ -233,8 +319,7 @@ function saveState() {
 
 function updateMessageIfNeeded() {
   if (!autoTextField.checked) return;
-  const state = getFormState();
-  messageField.value = generateMessage(state);
+  messageField.value = generateMessage(getFormState());
 }
 
 function syncAndRender() {
@@ -288,9 +373,7 @@ function hydrateFromSources() {
 
   if (hasParams) {
     setFormState(paramState);
-    if (!messageField.value) {
-      messageField.value = generateMessage(getFormState());
-    }
+    if (!messageField.value) messageField.value = generateMessage(getFormState());
     renderPreview();
     saveState();
     showStatus('Данные загружены из ссылки.');
@@ -302,9 +385,7 @@ function hydrateFromSources() {
     try {
       const state = JSON.parse(stored);
       setFormState(state);
-      if (!messageField.value) {
-        messageField.value = generateMessage(getFormState());
-      }
+      if (!messageField.value) messageField.value = generateMessage(getFormState());
       renderPreview();
       showStatus('Черновик восстановлен из браузера.');
       return;
@@ -324,54 +405,39 @@ function buildShareUrl() {
       params.set(key, value ? '1' : '0');
       return;
     }
-    if (value) {
-      params.set(key, value);
-    }
+    if (value) params.set(key, value);
   });
   return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
 }
 
 async function copyLink() {
   try {
-    const url = buildShareUrl();
-    await navigator.clipboard.writeText(url);
+    await navigator.clipboard.writeText(buildShareUrl());
     showStatus('Ссылка скопирована в буфер обмена.');
   } catch (error) {
     showStatus('Не удалось скопировать ссылку. Проверьте разрешения браузера.', true);
   }
 }
 
-async function captureElement(element, scale = 2.6) {
-  return html2canvas(element, {
-    backgroundColor: null,
-    useCORS: true,
-    scale
-  });
-}
-
-function downloadCanvas(canvas, filename) {
+function downloadDataUrl(dataUrl, filename) {
   const link = document.createElement('a');
-  link.href = canvas.toDataURL('image/png');
+  link.href = dataUrl;
   link.download = filename;
   link.click();
 }
 
-async function downloadPNG() {
+function downloadPNG() {
   try {
-    showStatus('Готовлю PNG...');
-    const canvas = await captureElement(backCard, 2.8);
-    downloadCanvas(canvas, 'monkey-park-invitation.png');
-    showStatus('PNG сохранён: одна заполненная страница.');
+    downloadDataUrl(canvas.toDataURL('image/png'), 'monkey-park-invitation.png');
+    showStatus('PNG сохранён.');
   } catch (error) {
     console.error(error);
-    showStatus('Не удалось собрать PNG.', true);
+    showStatus('Не удалось сохранить PNG.', true);
   }
 }
 
 async function downloadPDF() {
   try {
-    showStatus('Готовлю PDF...');
-    const canvas = await captureElement(backCard, 2.6);
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({
       orientation: 'portrait',
@@ -381,7 +447,7 @@ async function downloadPDF() {
 
     pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, canvas.width, canvas.height);
     pdf.save('monkey-park-invitation.pdf');
-    showStatus('PDF сохранён: одна заполненная страница.');
+    showStatus('PDF сохранён.');
   } catch (error) {
     console.error(error);
     showStatus('Не удалось собрать PDF.', true);
@@ -389,8 +455,33 @@ async function downloadPDF() {
 }
 
 function printInvitation() {
-  window.print();
-  showStatus('Открылось системное окно печати.');
+  const dataUrl = canvas.toDataURL('image/png');
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    showStatus('Браузер заблокировал окно печати.', true);
+    return;
+  }
+
+  printWindow.document.write(`
+    <html lang="ru">
+      <head>
+        <title>Печать приглашения</title>
+        <style>
+          html, body { margin: 0; padding: 0; background: white; }
+          img { display: block; width: 100%; max-width: 898px; margin: 0 auto; }
+          @page { size: auto; margin: 0; }
+        </style>
+      </head>
+      <body>
+        <img src="${dataUrl}" alt="Приглашение" />
+        <script>
+          window.onload = () => { window.print(); window.onafterprint = () => window.close(); };
+        <\/script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+  showStatus('Открылось окно печати.');
 }
 
 form.addEventListener('input', (event) => {
@@ -413,18 +504,16 @@ form.addEventListener('change', () => {
   syncAndRender();
 });
 
-form.addEventListener('click', async (event) => {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-
-  const action = button.dataset.action;
+form.addEventListener('click', (event) => {
+  const action = event.target.closest('[data-action]')?.dataset.action;
+  if (!action) return;
 
   switch (action) {
     case 'generate':
       messageField.value = generateMessage(getFormState());
       renderPreview();
       saveState();
-      showStatus('Текст приглашения обновлён.');
+      showStatus('Текст сгенерирован.');
       break;
     case 'demo':
       fillDemo();
@@ -433,13 +522,13 @@ form.addEventListener('click', async (event) => {
       clearForm();
       break;
     case 'copy-link':
-      await copyLink();
+      copyLink();
       break;
     case 'download-png':
-      await downloadPNG();
+      downloadPNG();
       break;
     case 'download-pdf':
-      await downloadPDF();
+      downloadPDF();
       break;
     case 'print':
       printInvitation();
@@ -449,5 +538,18 @@ form.addEventListener('click', async (event) => {
   }
 });
 
-hydrateFromSources();
-renderPreview();
+backgroundImage.onload = () => {
+  hydrateFromSources();
+  renderPreview();
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => renderPreview());
+  }
+};
+
+if (backgroundImage.complete) {
+  hydrateFromSources();
+  renderPreview();
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => renderPreview());
+  }
+}

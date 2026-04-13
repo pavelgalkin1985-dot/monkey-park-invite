@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monkey Park — конструктор приглашений</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css" />
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="./app.js"></script>
 </head>
@@ -16,8 +18,8 @@
         <p class="eyebrow">GitHub Pages ready</p>
         <h1>Конструктор приглашений Monkey Park</h1>
         <p class="lead">
-          Всё теперь на одной странице: заполните данные, проверьте превью и скачайте готовое приглашение.
-          Лицевая сторона убрана — экспортируется только красивая заполненная страница на основе шаблона из PDF.
+          Одностраничный шаблон. Текст автоматически ужимается и укладывается прямо в линии приглашения.
+          Скачивание — в PNG, PDF или на печать.
         </p>
       </div>
 
@@ -86,17 +88,17 @@
 
         <div class="field-grid field-grid--two field-grid--compact">
           <label>
-            <span>Размер текста: <strong id="fontSizeValue">27</strong> px</span>
-            <input type="range" name="fontSize" min="16" max="30" step="1" value="27" />
+            <span>Размер текста: <strong id="fontSizeValue">23</strong> px</span>
+            <input type="range" name="fontSize" min="14" max="28" step="1" value="23" />
           </label>
           <label class="checkbox-row checkbox-row--boxed">
             <input type="checkbox" name="autoFit" checked />
-            <span>Автоподбор размера, чтобы текст вмещался</span>
+            <span>Автоподбор, чтобы текст точно влезал в линии</span>
           </label>
         </div>
 
         <p id="fitHint" class="field-hint">
-          Если текста много, оставьте автоподбор включённым. Для ручной настройки отключите его и передвиньте ползунок.
+          Текст рендерится на canvas, поэтому PNG, PDF и превью будут выглядеть одинаково.
         </p>
 
         <label>
@@ -125,23 +127,14 @@
       <div class="preview-topbar">
         <div>
           <p class="preview-eyebrow">Живое превью</p>
-          <h2>Одностраничное приглашение</h2>
+          <h2>Одна страница, как готовое приглашение</h2>
         </div>
-        <p class="preview-note">Скачивание, печать и PDF теперь формируются только из заполненной стороны шаблона.</p>
+        <p class="preview-note">Шрифт заменён на более читаемый детский rounded-стиль. Текст садится прямо в линии и сохраняется без сдвигов.</p>
       </div>
 
-      <section class="preview-single-card">
-        <h3>Готовое приглашение</h3>
-        <div id="backCard" class="invitation-card invitation-card--back">
-          <img src="./assets/invitation-back.png" alt="Заполняемая сторона приглашения Monkey Park" />
-          <div id="textLayer" class="text-layer" aria-hidden="true">
-            <div class="line" data-line="0"></div>
-            <div class="line" data-line="1"></div>
-            <div class="line" data-line="2"></div>
-            <div class="line" data-line="3"></div>
-            <div class="line" data-line="4"></div>
-            <div class="line" data-line="5"></div>
-          </div>
+      <section class="preview-card-wrap">
+        <div id="invitePreviewCard" class="invitation-card invitation-card--single">
+          <canvas id="inviteCanvas" width="898" height="1292" aria-label="Превью приглашения"></canvas>
         </div>
       </section>
     </main>
