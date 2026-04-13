@@ -16,8 +16,8 @@
         <p class="eyebrow">GitHub Pages ready</p>
         <h1>Конструктор приглашений Monkey Park</h1>
         <p class="lead">
-          Заполните данные, проверьте превью и скачайте готовое приглашение в PNG или PDF.
-          Всё работает как статическое приложение без сервера.
+          Всё теперь на одной странице: заполните данные, проверьте превью и скачайте готовое приглашение.
+          Лицевая сторона убрана — экспортируется только красивая заполненная страница на основе шаблона из PDF.
         </p>
       </div>
 
@@ -84,6 +84,21 @@
           <span>Автообновлять текст приглашения</span>
         </label>
 
+        <div class="field-grid field-grid--two field-grid--compact">
+          <label>
+            <span>Размер текста: <strong id="fontSizeValue">27</strong> px</span>
+            <input type="range" name="fontSize" min="16" max="30" step="1" value="27" />
+          </label>
+          <label class="checkbox-row checkbox-row--boxed">
+            <input type="checkbox" name="autoFit" checked />
+            <span>Автоподбор размера, чтобы текст вмещался</span>
+          </label>
+        </div>
+
+        <p id="fitHint" class="field-hint">
+          Если текста много, оставьте автоподбор включённым. Для ручной настройки отключите его и передвиньте ползунок.
+        </p>
+
         <label>
           <span>Текст на приглашении</span>
           <textarea name="message" rows="8" placeholder="Текст приглашения появится здесь"></textarea>
@@ -110,34 +125,25 @@
       <div class="preview-topbar">
         <div>
           <p class="preview-eyebrow">Живое превью</p>
-          <h2>Лицевая и оборотная стороны</h2>
+          <h2>Одностраничное приглашение</h2>
         </div>
-        <p class="preview-note">PNG скачивается с заполненной оборотной стороной. PDF — две страницы: обложка + оборот.</p>
+        <p class="preview-note">Скачивание, печать и PDF теперь формируются только из заполненной стороны шаблона.</p>
       </div>
 
-      <div class="preview-grid">
-        <section>
-          <h3>Лицевая сторона</h3>
-          <div id="frontCard" class="invitation-card invitation-card--front">
-            <img src="./assets/invitation-front-raw.png" alt="Лицевая сторона приглашения Monkey Park" />
+      <section class="preview-single-card">
+        <h3>Готовое приглашение</h3>
+        <div id="backCard" class="invitation-card invitation-card--back">
+          <img src="./assets/invitation-back.png" alt="Заполняемая сторона приглашения Monkey Park" />
+          <div id="textLayer" class="text-layer" aria-hidden="true">
+            <div class="line" data-line="0"></div>
+            <div class="line" data-line="1"></div>
+            <div class="line" data-line="2"></div>
+            <div class="line" data-line="3"></div>
+            <div class="line" data-line="4"></div>
+            <div class="line" data-line="5"></div>
           </div>
-        </section>
-
-        <section>
-          <h3>Оборотная сторона</h3>
-          <div id="backCard" class="invitation-card invitation-card--back">
-            <img src="./assets/invitation-back.png" alt="Оборотная сторона приглашения Monkey Park" />
-            <div id="textLayer" class="text-layer" aria-hidden="true">
-              <div class="line" data-line="0"></div>
-              <div class="line" data-line="1"></div>
-              <div class="line" data-line="2"></div>
-              <div class="line" data-line="3"></div>
-              <div class="line" data-line="4"></div>
-              <div class="line" data-line="5"></div>
-            </div>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   </div>
 </body>

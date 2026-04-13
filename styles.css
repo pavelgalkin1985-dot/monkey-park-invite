@@ -47,7 +47,7 @@ textarea {
 .brand-card,
 .form-card,
 .preview-topbar,
-.preview-grid section {
+.preview-single-card {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 24px;
@@ -101,6 +101,10 @@ textarea {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.field-grid--compact {
+  align-items: start;
+}
+
 label {
   display: grid;
   gap: 8px;
@@ -131,6 +135,13 @@ textarea:focus {
   box-shadow: 0 0 0 4px rgba(42, 174, 232, 0.12);
 }
 
+input[type="range"] {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
 textarea {
   min-height: 150px;
   resize: vertical;
@@ -147,6 +158,31 @@ textarea {
   width: 18px;
   height: 18px;
   margin: 0;
+}
+
+.checkbox-row--boxed {
+  min-height: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(96, 125, 191, 0.16);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.field-hint {
+  margin: -2px 0 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  background: rgba(92, 131, 201, 0.08);
+  border: 1px solid rgba(92, 131, 201, 0.1);
+}
+
+.field-hint.warning {
+  color: #af1843;
+  background: rgba(236, 26, 125, 0.08);
+  border-color: rgba(236, 26, 125, 0.14);
 }
 
 .button-stack {
@@ -206,17 +242,14 @@ button:active {
   align-items: start;
 }
 
-.preview-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.preview-grid section {
+.preview-single-card {
   padding: 18px;
+  display: grid;
+  place-items: start center;
 }
 
-.preview-grid h3 {
+.preview-single-card h3 {
+  width: 100%;
   margin: 0 0 14px;
   font-size: 16px;
 }
@@ -282,7 +315,7 @@ button:active {
   }
 
   .preview-topbar,
-  .preview-grid section,
+  .preview-single-card,
   .brand-card,
   .form-card {
     border-radius: 20px;
@@ -291,7 +324,6 @@ button:active {
   .field-grid--two,
   .button-stack,
   .button-stack--export,
-  .preview-grid,
   .preview-topbar {
     grid-template-columns: 1fr;
     display: grid;
@@ -309,18 +341,15 @@ button:active {
 
   .controls,
   .preview-topbar,
-  .preview-grid h3 {
+  .preview-single-card h3 {
     display: none;
   }
 
-  .preview-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .preview-grid section {
+  .preview-single-card {
     box-shadow: none;
     border: 0;
     padding: 0;
+    background: transparent;
   }
 
   .invitation-card {
@@ -330,6 +359,6 @@ button:active {
     border-radius: 0;
     break-inside: avoid;
     page-break-inside: avoid;
-    margin-bottom: 18px;
+    margin: 0;
   }
 }
